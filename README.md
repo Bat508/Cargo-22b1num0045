@@ -48,6 +48,7 @@
 <img src="screenshots/admin.png" width="250">
 </p>
 
+## Хавтасны бүтэц
 lib/
 main.dart          # Апп эхлүүлэх
 app.dart           # Аппын тохиргоо
@@ -61,5 +62,6 @@ test/                  # Unit болон widget тестүүд
 android/               # Android тохиргоо
 screenshots/           # Аппын дэлгэцийн зургууд
 
-##Хийгээгүй зүйлс 
+## Хийгээгүй зүйлс 
+
 Firebase-тэй холбох.
