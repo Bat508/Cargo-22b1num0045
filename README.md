@@ -33,16 +33,33 @@
 ## Дэлгэцийн зургууд
 
 <h3>Нэвтрэх болон бүртгүүлэх</h3>
-
+<p>
 <img src="screenshots/login.png" width="250">
 <img src="screenshots/register.png" width="250">
-
+</p>
 <h3>Хэрэглэгчийн хэсэг</h3>
-
+<p>
 <img src="screenshots/home.png" width="250">
 <img src="screenshots/cargo.png" width="250">
 <img src="screenshots/profile.png" width="250">
-
+</p>
 <h3>Админ хэсэг</h3>
-
+<p>
 <img src="screenshots/admin.png" width="250">
+</p>
+
+lib/
+main.dart          # Апп эхлүүлэх
+app.dart           # Аппын тохиргоо
+models/            # Хэрэглэгч, ачаа, төлөвийн модель
+data/              # SQLite, DAO, Firebase repository
+providers/         # Нэвтрэлт, ачааны төлөв удирдлага
+core/              # Router, validator, системийн дүрэм
+screens/           # Хэрэглэгч болон админы дэлгэцүүд
+
+test/                  # Unit болон widget тестүүд
+android/               # Android тохиргоо
+screenshots/           # Аппын дэлгэцийн зургууд
+
+##Хийгээгүй зүйлс 
+Firebase-тэй холбох.
