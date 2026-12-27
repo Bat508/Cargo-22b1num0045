@@ -1,16 +1,13 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+import 'package:go_router/go_router.dart';
 
-enum LoginRole {
-  user,
-  admin;
-
-  String get routeName => this == LoginRole.admin ? '/admin' : '/user';
-
-  String get label => this == LoginRole.admin ? 'Админ' : 'Хэрэглэгч';
-}
+import '../core/validators.dart';
+import '../provider/auth_provider.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({super.key, this.register = false});
+  final bool register;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -18,32 +15,37 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _usernameController = TextEditingController();
-  final _passwordController = TextEditingController();
-  LoginRole _role = LoginRole.user;
-  bool _obscurePassword = true;
+  final _name = TextEditingController();
+  final _phone = TextEditingController();
+  final _password = TextEditingController();
+  bool _obscure = true;
 
   @override
   void dispose() {
-    _usernameController.dispose();
-    _passwordController.dispose();
+    _name.dispose();
+    _phone.dispose();
+    _password.dispose();
     super.dispose();
   }
 
-  void _submit() {
-    if (!(_formKey.currentState?.validate() ?? false)) {
-      return;
+  Future<void> _submit() async {
+    if (!_formKey.currentState!.validate()) return;
+    final auth = context.read<AuthProvider>();
+    if (widget.register) {
+      final success = await auth.register(_name.text, _phone.text, _password.text);
+      if (!mounted || !success) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Бүртгэл амжилттай. Нэвтэрнэ үү.')),
+      );
+      context.go('/login');
+    } else {
+      await auth.login(_phone.text, _password.text);
     }
-    Navigator.of(context).pushReplacementNamed(
-      _role.routeName,
-      arguments: _usernameController.text.trim(),
-    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-
+    final auth = context.watch<AuthProvider>();
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -56,104 +58,59 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Icon(
-                      Icons.local_shipping_rounded,
-                      size: 72,
-                      color: colorScheme.primary,
-                    ),
+                    Icon(Icons.local_shipping_rounded, size: 72,
+                        color: Theme.of(context).colorScheme.primary),
                     const SizedBox(height: 16),
-                    Text(
-                      'Cargo',
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.headlineLarge,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Нэвтрэх эрхээ сонгоно уу',
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodyLarge,
-                    ),
-                    const SizedBox(height: 32),
-                    TextFormField(
-                      controller: _usernameController,
-                      textInputAction: TextInputAction.next,
-                      decoration: const InputDecoration(
-                        labelText: 'Нэвтрэх нэр',
-                        prefixIcon: Icon(Icons.person_outline),
-                        border: OutlineInputBorder(),
+                    Text('Cargo', textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.headlineLarge),
+                    Text(widget.register ? 'Бүртгүүлэх' : 'Нэвтрэх', textAlign: TextAlign.center),
+                    const SizedBox(height: 24),
+                    if (widget.register) ...[
+                      TextFormField(
+                        controller: _name,
+                        enabled: !auth.busy,
+                        decoration: const InputDecoration(labelText: 'Нэр', border: OutlineInputBorder()),
+                        validator: (v) => Validators.requiredText(v, 'Нэрээ оруулна уу'),
                       ),
-                      validator: (value) {
-                        if (value == null || value.trim().isEmpty) {
-                          return 'Нэвтрэх нэрээ оруулна уу';
-                        }
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 16),
+                      const SizedBox(height: 12),
+                    ],
                     TextFormField(
-                      controller: _passwordController,
-                      obscureText: _obscurePassword,
-                      textInputAction: TextInputAction.done,
-                      onFieldSubmitted: (_) => _submit(),
+                      controller: _phone,
+                      enabled: !auth.busy,
+                      keyboardType: TextInputType.phone,
+                      decoration: const InputDecoration(labelText: 'Утас', prefixIcon: Icon(Icons.phone), border: OutlineInputBorder()),
+                      validator: Validators.phone,
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: _password,
+                      enabled: !auth.busy,
+                      obscureText: _obscure,
+                      onFieldSubmitted: (_) { if (!auth.busy) _submit(); },
                       decoration: InputDecoration(
-                        labelText: 'Нууц үг',
+                        labelText: 'Нууц үг', border: const OutlineInputBorder(),
                         prefixIcon: const Icon(Icons.lock_outline),
-                        border: const OutlineInputBorder(),
                         suffixIcon: IconButton(
-                          tooltip: _obscurePassword
-                              ? 'Нууц үг харуулах'
-                              : 'Нууц үг нуух',
-                          icon: Icon(
-                            _obscurePassword
-                                ? Icons.visibility_outlined
-                                : Icons.visibility_off_outlined,
-                          ),
-                          onPressed: () {
-                            setState(
-                              () => _obscurePassword = !_obscurePassword,
-                            );
-                          },
+                          onPressed: () => setState(() => _obscure = !_obscure),
+                          icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined),
                         ),
                       ),
-                      validator: (value) {
-                        if (value == null || value.isEmpty) {
-                          return 'Нууц үгээ оруулна уу';
-                        }
-                        return null;
-                      },
+                      validator: Validators.password,
                     ),
-                    const SizedBox(height: 24),
-                    Text(
-                      'Эрхийн төрөл',
-                      style: Theme.of(context).textTheme.titleSmall,
-                    ),
-                    const SizedBox(height: 8),
-                    SegmentedButton<LoginRole>(
-                      segments: LoginRole.values
-                          .map(
-                            (role) => ButtonSegment(
-                              value: role,
-                              label: Text(role.label),
-                              icon: Icon(
-                                role == LoginRole.admin
-                                    ? Icons.admin_panel_settings_outlined
-                                    : Icons.person_outline,
-                              ),
-                            ),
-                          )
-                          .toList(),
-                      selected: {_role},
-                      onSelectionChanged: (selection) {
-                        setState(() => _role = selection.first);
-                      },
-                    ),
+                    if (auth.error != null) ...[
+                      const SizedBox(height: 12),
+                      Text(auth.error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                    ],
                     const SizedBox(height: 24),
                     FilledButton(
-                      onPressed: _submit,
-                      child: const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 12),
-                        child: Text('Нэвтрэх'),
-                      ),
+                      onPressed: auth.busy ? null : _submit,
+                      child: auth.busy ? const SizedBox(
+                        height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2),
+                      ) : Text(widget.register ? 'Бүртгүүлэх' : 'Нэвтрэх'),
+                    ),
+                    TextButton(
+                      onPressed: auth.busy ? null : () => context.go(widget.register ? '/login' : '/register'),
+                      child: Text(widget.register ? 'Нэвтрэх хэсэг рүү' : 'Шинээр бүртгүүлэх'),
                     ),
                   ],
                 ),

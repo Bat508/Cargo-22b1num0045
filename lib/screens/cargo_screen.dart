@@ -6,51 +6,34 @@ import '../core/validators.dart';
 import '../provider/cargo_provider.dart';
 
 class CargoInputData {
-  CargoInputData({required this.code, this.weight});
+  CargoInputData({required this.code, required this.description});
   final String code;
-  final double? weight;
+  final String description;
 }
 
 class CargoScreen extends StatefulWidget {
-  const CargoScreen({super.key, required this.username});
+  const CargoScreen({super.key, required this.ownerId});
 
-  final String username;
+  final int ownerId;
 
   @override
   State<CargoScreen> createState() => _CargoScreenState();
 }
 
 class _CargoScreenState extends State<CargoScreen> {
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        context.read<CargoProvider>().load(widget.username);
-      }
-    });
-  }
-
   void _message(String text) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
-  /// Dialog for entering tracking code and optional weight.
-  /// When [isEditing] is true, tracking code cannot be modified.
-  Future<CargoInputData?> _askCargoDetails({
-    String? initialCode,
-    double? initialWeight,
-    bool isEditing = false,
-  }) {
+  Future<CargoInputData?> _askCargoDetails({Map<String, Object?>? cargo}) {
     final formKey = GlobalKey<FormState>();
-    var code = initialCode ?? '';
-    var weightStr = initialWeight != null ? initialWeight.toString() : '';
-
+    var code = cargo?['code'] as String? ?? '';
+    var description = cargo?['description'] as String? ?? '';
     return showDialog<CargoInputData>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(isEditing ? 'Жин засах (${initialCode ?? ''})' : 'Ачаа нэмэх'),
+        title: Text(cargo == null ? 'Ачаа нэмэх' : 'Ачаа засах'),
         content: SingleChildScrollView(
           child: Form(
             key: formKey,
@@ -59,155 +42,87 @@ class _CargoScreenState extends State<CargoScreen> {
               children: [
                 TextFormField(
                   initialValue: code,
-                  readOnly: isEditing,
-                  enabled: !isEditing,
                   textCapitalization: TextCapitalization.characters,
-                  decoration: InputDecoration(
-                    labelText: 'Трак код',
-                    hintText: 'AB12345678',
-                    helperText: isEditing
-                        ? 'Трак кодыг засах боломжгүй'
-                        : '8–20 урттай латин үсэг, тоо',
-                    border: const OutlineInputBorder(),
-                  ),
-                  validator: isEditing ? null : Validators.trackingCode,
-                  onSaved: (value) {
-                    if (!isEditing) {
-                      code = value!.trim().toUpperCase();
-                    }
-                  },
+                  decoration: const InputDecoration(labelText: 'Трак код'),
+                  validator: Validators.trackingCode,
+                  onSaved: (value) => code = value!.trim().toUpperCase(),
                 ),
-                const SizedBox(height: 16),
                 TextFormField(
-                  initialValue: weightStr,
-                  autofocus: isEditing,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  decoration: const InputDecoration(
-                    labelText: 'Жин (кг)',
-                    hintText: '0.5',
-                    helperText: 'кг-аар оруулна уу',
-                    border: OutlineInputBorder(),
-                    suffixText: 'кг',
-                  ),
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return 'Жингээ оруулна уу';
-                    }
-                    final parsed = double.tryParse(value.trim());
-                    if (parsed == null || parsed <= 0) {
-                      return 'Зөв жин оруулна уу (0-ээс их тоо)';
-                    }
-                    return null;
-                  },
-                  onSaved: (value) => weightStr = value?.trim() ?? '',
+                  initialValue: description,
+                  maxLines: 3,
+                  decoration: const InputDecoration(labelText: 'Барааны тайлбар'),
+                  validator: (value) => Validators.requiredText(value, 'Тайлбар оруулна уу'),
+                  onSaved: (value) => description = value!.trim(),
                 ),
               ],
             ),
           ),
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Цуцлах'),
-          ),
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Цуцлах')),
           FilledButton(
             onPressed: () {
               final form = formKey.currentState!;
               if (!form.validate()) return;
               form.save();
-              final parsedWeight = double.tryParse(weightStr);
-              Navigator.pop(
-                dialogContext,
-                CargoInputData(code: code, weight: parsedWeight),
-              );
+              Navigator.pop(dialogContext, CargoInputData(code: code, description: description));
             },
             child: const Text('Хадгалах'),
           ),
         ],
       ),
     );
-  }
-
-  Future<void> _setCargoWeight(
-      CargoProvider provider, Map<String, Object?> cargo) async {
-    final formKey = GlobalKey<FormState>();
-    var weightStr = cargo['weight'] != null ? cargo['weight'].toString() : '';
-
-    final weight = await showDialog<double>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text('${cargo['code']} — Жин оруулах'),
-        content: SingleChildScrollView(
-          child: Form(
-            key: formKey,
-            child: TextFormField(
-              initialValue: weightStr,
-              autofocus: true,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(
-                labelText: 'Жин (кг)',
-                hintText: '1.5',
-                border: OutlineInputBorder(),
-                suffixText: 'кг',
-              ),
-              validator: (value) {
-                final parsed = double.tryParse(value?.trim() ?? '');
-                if (parsed == null || parsed <= 0) {
-                  return 'Зөв жин оруулна уу (0-ээс их тоо)';
-                }
-                return null;
-              },
-              onSaved: (value) => weightStr = value!.trim(),
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Цуцлах'),
-          ),
-          FilledButton(
-            onPressed: () {
-              final form = formKey.currentState!;
-              if (!form.validate()) return;
-              form.save();
-              Navigator.pop(dialogContext, double.parse(weightStr));
-            },
-            child: const Text('Хадгалах'),
-          ),
-        ],
-      ),
-    );
-
-    if (!mounted || weight == null) return;
-    final message = await provider.setCargoWeight(cargo['id'] as int, weight);
-    _message(message ?? 'Жин шинэчлэгдлээ');
   }
 
   Future<void> _addCargo(CargoProvider provider) async {
-    final input = await _askCargoDetails(isEditing: false);
+    final input = await _askCargoDetails();
     if (!mounted || input == null) return;
-    final message = await provider.addCargo(input.code, weight: input.weight);
+    final message = await provider.addCargo(input.code, description: input.description);
     _message(message ?? 'Ачаа нэмэгдлээ');
   }
 
-  Future<void> _editCargo(
-      CargoProvider provider, Map<String, Object?> cargo) async {
-    final existingWeight = cargo['weight'] is num
-        ? (cargo['weight'] as num).toDouble()
-        : null;
-    final input = await _askCargoDetails(
-      initialCode: cargo['code'] as String,
-      initialWeight: existingWeight,
-      isEditing: true,
-    );
+  Future<void> _editCargo(CargoProvider provider, Map<String, Object?> cargo) async {
+    final input = await _askCargoDetails(cargo: cargo);
     if (!mounted || input == null) return;
-    final message = await provider.editCargo(
-      cargo['id'] as int,
-      cargo['code'] as String,
-      weight: input.weight,
+    final message = await provider.editCargo(cargo['id'] as int, input.code,
+        description: input.description);
+    _message(message ?? 'Ачаа шинэчлэгдлээ');
+  }
+
+  Future<void> _details(CargoProvider provider, Map<String, Object?> cargo) async {
+    final history = provider.history(cargo['id'] as int);
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(cargo['code'] as String),
+        content: SingleChildScrollView(child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(cargo['description'] as String? ?? ''),
+            Text("Жин: ${cargo['weight'] ?? '—'} кг"),
+            Text("Үнэ: ${cargo['price'] ?? '—'} ₮"),
+            const SizedBox(height: 12),
+            const Text('Төлөвийн түүх'),
+            FutureBuilder<List<Map<String, Object?>>>(
+              future: history,
+              builder: (context, snapshot) {
+                if (snapshot.hasError) return const Text('Түүх уншихад алдаа гарлаа');
+                if (!snapshot.hasData) return const CircularProgressIndicator();
+                return Column(children: [
+                  for (final row in snapshot.data!)
+                    ListTile(
+                      title: Text(CargoStatus.fromName(row['status'] as String).label),
+                      subtitle: Text(DateTime.parse(row['changedAt'] as String).toLocal().toString()),
+                    ),
+                ]);
+              },
+            ),
+          ],
+        )),
+        actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Хаах'))],
+      ),
     );
-    _message(message ?? 'Жин шинэчлэгдлээ');
   }
 
   Future<void> _deleteCargo(
@@ -283,7 +198,7 @@ class _CargoScreenState extends State<CargoScreen> {
             ),
             const SizedBox(height: 12),
             FilledButton(
-              onPressed: () => provider.load(widget.username),
+              onPressed: () => provider.load(widget.ownerId),
               child: const Text('Дахин оролдох'),
             ),
           ],
@@ -398,6 +313,7 @@ class _CargoScreenState extends State<CargoScreen> {
 
         return Card(
           child: ListTile(
+            onTap: () => _details(provider, cargo),
             leading: const Icon(Icons.local_shipping_outlined),
             title: Text(cargo['code'] as String),
             subtitle: Text(
@@ -409,7 +325,7 @@ class _CargoScreenState extends State<CargoScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 IconButton(
-                  tooltip: 'Жин засах',
+                  tooltip: 'Засах',
                   onPressed:
                       canEdit ? () => _editCargo(provider, cargo) : null,
                   icon: const Icon(Icons.edit_outlined),
@@ -452,6 +368,7 @@ class _CargoScreenState extends State<CargoScreen> {
                       cargo['code'] as String,
                       style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
+                    onTap: () => _details(provider, cargo),
                   ),
                   DataCell(Text(status.label)),
                   DataCell(Text('${cargo['weight'] ?? '—'} кг')),
@@ -461,7 +378,7 @@ class _CargoScreenState extends State<CargoScreen> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         IconButton(
-                          tooltip: 'Жин засах',
+                          tooltip: 'Засах',
                           icon: const Icon(Icons.edit_outlined, size: 20),
                           onPressed: canEdit
                               ? () => _editCargo(provider, cargo)

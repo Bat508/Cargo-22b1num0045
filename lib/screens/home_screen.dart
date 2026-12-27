@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../core/cargo_rules.dart';
 import '../provider/cargo_provider.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -21,14 +20,19 @@ class HomeScreen extends StatelessWidget {
         actions: [
           IconButton(
             tooltip: 'Шинэчлэх',
-            onPressed: provider.loading ? null : provider.reload,
+            onPressed: provider.loading || provider.saving ? null : provider.reload,
             icon: const Icon(Icons.refresh),
           ),
         ],
       ),
       body: provider.loading
           ? const Center(child: CircularProgressIndicator())
-          : ListView(
+          : provider.error != null
+              ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Text(provider.error!),
+                  TextButton(onPressed: provider.reload, child: const Text('Дахин оролдох')),
+                ]))
+              : ListView(
               padding: const EdgeInsets.all(16),
               children: [
                 // Greeting Card
@@ -119,7 +123,7 @@ class HomeScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'Нийт ${provider.cargos.length} ачааны төлбөр',
+                          'Олгогдоогүй ачааны төлбөр',
                           style: Theme.of(context)
                               .textTheme
                               .bodySmall

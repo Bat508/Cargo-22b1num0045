@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "135200255945",
+    "project_id": "cargo-12",
+    "storage_bucket": "cargo-12.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:135200255945:android:4e159a77140ea2cec08218",
+        "android_client_info": {
+          "package_name": "mn.edu.student.cargo"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBLY36-IwSOzBEGYELHM_l2oQg5948uBcA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

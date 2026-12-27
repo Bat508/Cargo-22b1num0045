@@ -1,18 +1,16 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+import '../provider/auth_provider.dart';
+import '../provider/settings_provider.dart';
 
 class ProfileScreen extends StatelessWidget {
-  const ProfileScreen({
-    super.key,
-    required this.darkMode,
-    required this.onDarkModeChanged,
-  });
-
-  final bool darkMode;
-  final ValueChanged<bool> onDarkModeChanged;
+  const ProfileScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final auth = context.watch<AuthProvider>();
+    final settings = context.watch<SettingsProvider>();
 
     return Scaffold(
       appBar: AppBar(title: const Text('Профайл')),
@@ -32,12 +30,12 @@ class ProfileScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    'Хэрэглэгч',
+                    auth.name,
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Cargo хэрэглэгч',
+                    auth.phone,
                     style: Theme.of(context).textTheme.bodyMedium
                         ?.copyWith(color: colorScheme.onSurfaceVariant),
                   ),
@@ -51,8 +49,8 @@ class ProfileScreen extends StatelessWidget {
               secondary: const Icon(Icons.dark_mode_outlined),
               title: const Text('Харанхуй горим'),
               subtitle: const Text('Аппын өнгөний загварыг сольно'),
-              value: darkMode,
-              onChanged: onDarkModeChanged,
+              value: settings.isDark,
+              onChanged: (value) => settings.setDarkMode(value),
             ),
           ),
           const SizedBox(height: 16),
@@ -60,9 +58,14 @@ class ProfileScreen extends StatelessWidget {
             child: ListTile(
               leading: const Icon(Icons.logout_outlined),
               title: const Text('Гарах'),
-              onTap: () {
-                Navigator.of(context)
-                    .pushNamedAndRemoveUntil('/', (route) => false);
+              onTap: auth.busy ? null : () async {
+                final settingsProvider = context.read<SettingsProvider>();
+                await auth.logout();
+                await settingsProvider.reset();
+                if (!context.mounted) return;
+                if (auth.error != null) {
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(auth.error!)));
+                }
               },
             ),
           ),

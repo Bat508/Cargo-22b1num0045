@@ -3,12 +3,16 @@ import 'package:sqflite/sqflite.dart';
 
 import '../local/app_database.dart';
 import '../local/cargo_dao.dart';
-import '../local/user_dao.dart';
+import '../core/cargo_rules.dart';
 
 class CargoProvider extends ChangeNotifier {
   CargoDao? _dao;
   int? _ownerId;
-  String? _currentUsername;
+  bool _disposed = false;
+  @override
+  void notifyListeners() { if (!_disposed) super.notifyListeners(); }
+  @override
+  void dispose() { _disposed = true; super.dispose(); }
 
   List<Map<String, Object?>> _cargos = [];
   bool _loading = true;
@@ -26,6 +30,7 @@ class CargoProvider extends ChangeNotifier {
   int get totalPrice {
     int total = 0;
     for (final cargo in _cargos) {
+      if (cargo['status'] == CargoStatus.delivered.name) continue;
       final price = cargo['price'];
       if (price is int) {
         total += price;
@@ -57,15 +62,15 @@ class CargoProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> load(String username) async {
-    _currentUsername = username;
+  Future<void> load(int ownerId) async {
+    _ownerId = ownerId;
     _loading = true;
     _error = null;
     notifyListeners();
 
     try {
       final db = await openAppDatabase();
-      final ownerId = await UserDao(db).getOrCreateDemoOwner(username);
+
       _dao = CargoDao(db);
       _ownerId = ownerId;
 
@@ -79,12 +84,12 @@ class CargoProvider extends ChangeNotifier {
   }
 
   Future<void> reload() async {
-    if (_currentUsername != null) {
-      await load(_currentUsername!);
+    if (_ownerId != null) {
+      await load(_ownerId!);
     }
   }
 
-  Future<String?> addCargo(String code, {double? weight}) async {
+  Future<String?> addCargo(String code, {required String description}) async {
     if (_saving || _dao == null || _ownerId == null) return 'Төлөв бэлэн биш байна';
     _saving = true;
     notifyListeners();
@@ -93,7 +98,7 @@ class CargoProvider extends ChangeNotifier {
       await _dao!.insert(
         ownerId: _ownerId!,
         code: code,
-        weightKg: weight,
+        description: description,
       );
       _cargos = await _dao!.getByOwner(_ownerId!);
       return null;
@@ -102,16 +107,16 @@ class CargoProvider extends ChangeNotifier {
           e.toString().toLowerCase().contains('unique');
       return isUnique
           ? 'Энэ трак код бүртгэгдсэн байна'
-          : 'Өгөгдлийн санд хадгалахад алдаа гарлаа';
+          : 'Өгөгдлийн санд хадгалахад алдаа гарлаа: $e';
     } catch (e) {
-      return 'Үйлдэл амжилтгүй боллоо';
+      return 'Үйлдэл амжилтгүй боллоо: $e';
     } finally {
       _saving = false;
       notifyListeners();
     }
   }
 
-  Future<String?> editCargo(int id, String code, {double? weight}) async {
+  Future<String?> editCargo(int id, String code, {required String description}) async {
     if (_saving || _dao == null || _ownerId == null) return 'Төлөв бэлэн биш байна';
     _saving = true;
     notifyListeners();
@@ -121,7 +126,7 @@ class CargoProvider extends ChangeNotifier {
         id: id,
         ownerId: _ownerId!,
         code: code,
-        weightKg: weight,
+        description: description,
       );
       if (result == 0) {
         return 'Энэ ачааг өөрчлөх боломжгүй';
@@ -133,38 +138,17 @@ class CargoProvider extends ChangeNotifier {
           e.toString().toLowerCase().contains('unique');
       return isUnique
           ? 'Энэ трак код бүртгэгдсэн байна'
-          : 'Өгөгдлийн санд хадгалахад алдаа гарлаа';
+          : 'Өгөгдлийн санд хадгалахад алдаа гарлаа: $e';
     } catch (e) {
-      return 'Үйлдэл амжилтгүй боллоо';
+      return 'Үйлдэл амжилтгүй боллоо: $e';
     } finally {
       _saving = false;
       notifyListeners();
     }
   }
 
-  Future<String?> setCargoWeight(int id, double weight) async {
-    if (_saving || _dao == null || _ownerId == null) return 'Төлөв бэлэн биш байна';
-    _saving = true;
-    notifyListeners();
-
-    try {
-      final result = await _dao!.setWeightForOwner(
-        id: id,
-        ownerId: _ownerId!,
-        weightKg: weight,
-      );
-      if (result == 0) {
-        return 'Ачааны жинг өөрчлөх боломжгүй';
-      }
-      _cargos = await _dao!.getByOwner(_ownerId!);
-      return null;
-    } catch (e) {
-      return 'Үйлдэл амжилтгүй боллоо';
-    } finally {
-      _saving = false;
-      notifyListeners();
-    }
-  }
+  Future<List<Map<String, Object?>>> history(int id) =>
+      _dao!.history(id, _ownerId!);
 
   Future<String?> deleteCargo(int id) async {
     if (_saving || _dao == null || _ownerId == null) return 'Төлөв бэлэн биш байна';
@@ -179,7 +163,7 @@ class CargoProvider extends ChangeNotifier {
       _cargos = await _dao!.getByOwner(_ownerId!);
       return null;
     } catch (e) {
-      return 'Үйлдэл амжилтгүй боллоо';
+      return 'Үйлдэл амжилтгүй боллоо: $e';
     } finally {
       _saving = false;
       notifyListeners();

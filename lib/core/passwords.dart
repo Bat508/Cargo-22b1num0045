@@ -32,7 +32,9 @@ class Passwords {
     try {
       final parts = encoded.split(':');
       if (parts.length != 4 || parts[0] != 'pbkdf2-sha256' ||
-          parts[1] != '600000') return false;
+          parts[1] != '600000') {
+        return false;
+      }
       final expected = base64Decode(parts[3]);
       final actual = await _derive(password, base64Decode(parts[2]));
       if (actual.length != expected.length) return false;

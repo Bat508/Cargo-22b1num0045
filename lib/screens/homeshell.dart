@@ -1,60 +1,24 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:provider/provider.dart';
+import 'package:go_router/go_router.dart';
 
-import '../provider/cargo_provider.dart';
-import 'cargo_screen.dart';
-import 'home_screen.dart';
-import 'profile_screen.dart';
+/// Each tab has its own GoRouter branch and Navigator.
+/// StatefulShellRoute.indexedStack keeps the branch state when tabs change.
+class HomeShell extends StatelessWidget {
+  const HomeShell({super.key, required this.navigationShell});
 
-/// Доод NavigationBar бүхий үндсэн бүтэц. IndexedStack нь таб солиход
-/// дэлгэц бүрийн төлөвийг (хайлтын текст, scroll) хадгална.
-class HomeShell extends StatefulWidget {
-  const HomeShell({
-    super.key,
-    required this.username,
-    required this.darkMode,
-    required this.onDarkModeChanged,
-  });
-
-  final String username;
-  final bool darkMode;
-  final ValueChanged<bool> onDarkModeChanged;
-
-  @override
-  State<HomeShell> createState() => _HomeShellState();
-}
-
-class _HomeShellState extends State<HomeShell> {
-  int _index = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        context.read<CargoProvider>().load(widget.username);
-      }
-    });
-  }
+  final StatefulNavigationShell navigationShell;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: IndexedStack(
-        index: _index,
-        children: [
-          HomeScreen(username: widget.username),
-          CargoScreen(username: widget.username),
-          ProfileScreen(
-            darkMode: widget.darkMode,
-            onDarkModeChanged: widget.onDarkModeChanged,
-          ),
-        ],
-      ),
+      body: navigationShell,
       bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (i) {
-          setState(() => _index = i);
+        selectedIndex: navigationShell.currentIndex,
+        onDestinationSelected: (index) {
+          navigationShell.goBranch(
+            index,
+            initialLocation: index == navigationShell.currentIndex,
+          );
         },
         destinations: const [
           NavigationDestination(

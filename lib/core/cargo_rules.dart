@@ -28,13 +28,6 @@ enum CargoStatus {
 class CargoRules {
   CargoRules._();
 
-  static int tariffForStudentCode(String studentCode) {
-    final code = studentCode.trim();
-    final digit =
-        int.tryParse(code.isEmpty ? '' : code.substring(code.length - 1)) ?? 0;
-    return 2500 + digit * 100;
-  }
-
   static int calculatePrice(double weightKg, int tariff) {
     final price = (weightKg * tariff).round();
     return price < 3000 ? 3000 : price;
@@ -47,7 +40,7 @@ class CargoRules {
     'STUDENT_CODE', defaultValue: '22b1num0045',
   );
 
-  static int get tariff => tariffForStudentCode(studentCode);
+  static int tariff = 3000;
 
   static bool canEditOrDelete(CargoStatus status) =>
       status == CargoStatus.registered;
