@@ -36,10 +36,6 @@ class CargoRules {
   static bool validWeight(double weight) =>
       weight.isFinite && weight > 0 && weight <= 1000;
 
-  static const studentCode = String.fromEnvironment(
-    'STUDENT_CODE', defaultValue: '22b1num0045',
-  );
-
   static int tariff = 3000;
 
   static bool canEditOrDelete(CargoStatus status) =>
